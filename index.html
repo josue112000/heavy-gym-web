@@ -1283,23 +1283,6 @@ function slotSemana(sl, n) {
   for (const f of ["s", "tec", "nota", "d", "t", "op"]) if (ov[f] != null) base[f] = ov[f];
   return base;
 }
-/* Semana de lunes a domingo con los días que no se pudo ir. dias: [{ iso, d }] como está escrita la rutina;
-   marcas: { iso: "recorre" | "salta" }; hecho(dow, iso): si ese entrenamiento ya se hizo esa semana antes de la fecha.
-   Lo de un día "recorre" pasa al siguiente y empuja a los demás, en orden, hasta que un descanso lo absorbe. No brinca al lunes:
-   lo que ya no cupo sale en fuera. Cada día: d (null = no fue), de (fecha de donde viene) y nf (la marca). */
-function recorrerSemana(dias, marcas, hecho) {
-  const cola = [], entrena = (d) => !!d && !d.descanso, ya = (d, iso) => !!hecho && hecho(d.dow, iso);
-  const out = dias.map(({ iso, d }) => {
-    const m = (marcas && marcas[iso]) || null;
-    if (m === "recorre") { if (entrena(d)) cola.push({ d, de: iso }); return { iso, d: null, de: null, nf: m }; }
-    while (cola.length && ya(cola[0].d, iso)) cola.shift();
-    if (!cola.length) return { iso, d, de: null, nf: m };
-    const x = cola.shift();
-    if (entrena(d) && !ya(d, iso)) cola.push({ d, de: iso });
-    return { iso, d: x.d, de: x.de, nf: m };
-  });
-  return { dias: out, fuera: cola.map((x) => x.d) };
-}
 /* Todos los días de la rutina (de todas sus fases), tal como están escritos */
 function todosDias(r) {
   return r && Array.isArray(r.fases) && r.fases.length ? r.fases.flatMap((f) => f.dias || []) : (r && r.dias) || [];
@@ -2049,8 +2032,7 @@ function nutEntreno(rutinas, fecha, dieta, EJ, ciclo) {
       const pesas = !dc.descanso && hayPesas(dc);
       return { pesas, pierna: pesas && esDiaPierna(dc, EJ, pal), titulo: pesas ? dc.titulo || dc.nombre : "Descanso", fuente: "ciclo" };
     }
-    // Si se recorrieron los días de esa semana (ciclo.semana lo sabe), cuenta lo que de verdad toca
-    const d = (ciclo && ciclo.semana && ciclo.semana(v.r, fecha)) || diasDe(v.r, si.n || 1).find((x) => x.dow === fecha.getDay());
+    const d = diasDe(v.r, si.n || 1).find((x) => x.dow === fecha.getDay());
     if (d) {
       const pesas = hayPesas(d);
       return { pesas, pierna: pesas && esDiaPierna(d, EJ, pal), titulo: pesas ? d.titulo || d.nombre || "Pesas" : "Descanso", fuente: "rutina" };
@@ -2241,7 +2223,7 @@ if (typeof module !== "undefined") {
     prescripcion, codigos, grupoSS, redondear, num, fmtN, kgA, aKg, fmtPeso, fmtDist, e1rm, esEfectiva,
     ultima, topSerie, sugerencia, volumenPlan, volumenHecho, lunesDe, fechaCorta, fechaLarga, duracion, reloj,
     claveEj, mejorE1rm, pesoMax, volumenEntrada, puntosFuerza, cambiosFuerza, indiceFuerza, eventosRecord, racha, serieCuerpo, fechaLocalISO, diasEntre,
-    TEC_RE, TEC_ORDEN, TEC_EXTRA, ajustarPerfil, clavePerfil, armarRutina, RUT_PLAN, mismoSlot, mejorEnSemana, fasesTempo, faseDe, slotSemana, recorrerSemana, todosDias, diasDe, fechaDeISO, sumarDias, finRutina, rangoTxt, fechasSemana, estadoRutina, rutinaVigente, semanasPreset,
+    TEC_RE, TEC_ORDEN, TEC_EXTRA, ajustarPerfil, clavePerfil, armarRutina, RUT_PLAN, mismoSlot, mejorEnSemana, fasesTempo, faseDe, slotSemana, todosDias, diasDe, fechaDeISO, sumarDias, finRutina, rangoTxt, fechasSemana, estadoRutina, rutinaVigente, semanasPreset,
     juntas, rekey, seriesDia, estimarMin, validarRutina, ENTRENOS, infoEntreno, emparejar, ritmoKm, fmtRitmo, resumenCorrer, zonasFC,
     tendencia, pendienteSemanal, cambiosCuerpo, ffmi, historialEj, haceDias, compararSerie, paraSuperar,
     NUT_DIAS, NUT_TIPOS, NUT_COMIDAS, NUT_HORARIOS_INICIALES, horarioDe, validarDieta, dietaPara, horaMin, minHora, esDiaPierna, hayPesas, nutEntreno, tipoAuto, opcionPara, combinacion,
@@ -2463,7 +2445,7 @@ if (typeof module !== "undefined") {
   const arranqueDe = (r) => (r && r.arranque && r.arranque.fecha >= r.inicio ? r.arranque : null);
   // El que toca hoy: si ya entrenaste hoy, ese; si no, el que sigue al último que hiciste
   function diaHoy(now) {
-    if (!RUT.ciclo) return RUT.vacia ? DIA[now.getDay()] : diaReal(RUT, now).d || DIA[now.getDay()];
+    if (!RUT.ciclo) return DIA[now.getDay()];
     const ds = diasCiclo();
     if (!ds.length) return DIA[now.getDay()];
     if (S.act && !S.act.fuera && S.act.bloque === RUT.id && DIA[S.act.dow]) return DIA[S.act.dow];
@@ -2574,8 +2556,6 @@ if (typeof module !== "undefined") {
     const hoyHecho = hoySes.length > 0;
     const hoyCardio = S.ses.filter((s) => s.fuera && !s.otra && new Date(s.inicio).toDateString() === now.toDateString());
     const hoyOtra = S.ses.filter((s) => s.otra && new Date(s.inicio).toDateString() === now.toDateString());
-    // Si se recorrió la semana, hoy puede tocar el de otro día
-    const cortoHoy = RUT.ciclo || RUT.vacia ? d.corto : dowDe(fechaLocalISO(now))[2], deOtro = RUT.ciclo || RUT.vacia ? null : diaReal(RUT, now).de, movido = deOtro ? dowDe(deOtro)[1].toLowerCase() : "";
     // ¿El entrenamiento que tocaba hoy ya se hizo esta semana (hoy u otro día)?
     const elDeHoyHecho = estaSemana.some((s) => s.dia === d.dow);
     let h = `<div class="top"><div class="grow"><div class="brand-r">${window.LOGO_DISCO ? `<img class="brand-logo" src="${window.LOGO_DISCO}" alt="">` : ""}<h1 class="brand">Heavy Gym</h1></div><p class="small muted">${S.aj.perfil && S.aj.perfil.nombre ? "Hola, " + esc(S.aj.perfil.nombre.split(" ")[0]) + " · " + esc(fechaLarga(now)) : esc(cap(fechaLarga(now)))}</p></div><button class="icon-btn" data-a="ir" data-v="ajustes" aria-label="Ajustes">${svg(ICON.engrane)}</button></div><div class="stack">`;
@@ -2593,27 +2573,23 @@ if (typeof module !== "undefined") {
       // Lo que de verdad hiciste hoy (puede ser el de otro día)
       const ses = hoySes[hoySes.length - 1], ef = hoySes.reduce((a, s) => a + s.entradas.reduce((b, e) => b + e.series.filter(esEfectiva).length, 0), 0);
       const otroDia = hoySes.every((s) => s.dia !== d.dow);
-      h += `<div class="today" data-a="verses" data-id="${esc(ses.id)}" role="button" tabindex="0"><span class="ico">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy · ${cortoHoy} · hecho</p><b>${esc(hoySes.map((s) => s.diaTitulo).join(" + "))}</b><span class="small muted">${duracion(hoySes.reduce((a, s) => a + (s.min || 0), 0))} · ${efTxt(ef)}${otroDia ? " · el del " + esc((DOWS.find((x) => x[0] === ses.dia) || [0, "otro día"])[1].toLowerCase()) : ""}</span></div><span class="chev">›</span></div>`;
+      h += `<div class="today" data-a="verses" data-id="${esc(ses.id)}" role="button" tabindex="0"><span class="ico">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy · ${d.corto} · hecho</p><b>${esc(hoySes.map((s) => s.diaTitulo).join(" + "))}</b><span class="small muted">${duracion(hoySes.reduce((a, s) => a + (s.min || 0), 0))} · ${efTxt(ef)}${otroDia ? " · el del " + esc((DOWS.find((x) => x[0] === ses.dia) || [0, "otro día"])[1].toLowerCase()) : ""}</span></div><span class="chev">›</span></div>`;
       if (otroDia && !d.descanso && !elDeHoyHecho && !RUT.ciclo) h += `<p class="small muted">El de hoy, ${esc(d.titulo)}, quedó pendiente: hazlo mañana o cuando puedas.</p>`;
     } else if (hoyNo) h += cardNoFui(now);
     else if (d.descanso) {
-      const man = diaReal(RUT, sumarDias(now, 1)).d;
+      const man = DIA[(now.getDay() + 1) % 7];
       h += `<div class="today"><span class="ico off">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy</p><b>${esc(d.titulo || "Descanso")}</b><span class="small muted">${d.extra ? esc(d.extra) + ". " : "Recupera. "}${man && !man.descanso ? "Mañana toca " + esc(man.titulo) + "." : "Mañana también descansas."}</span></div></div>`;
     } else if (d.repite && !d.ej.length) {
       const rc = recRepite(d);
       h += `<div class="today"><span class="ico">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy · ${d.corto}</p><b>${esc(d.titulo)}</b><span class="small muted">${rc ? "Recomendado: " + esc(rc.titulo) : "Tú eliges cuál"}</span></div><button class="pill-btn" data-a="empezar" data-dow="${d.dow}">Elegir</button></div>`;
     } else {
-      h += `<div class="today"><span class="ico">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy · ${cortoHoy}${hoyHecho ? " · hecho" : movido ? " · el del " + movido : ""}</p><b>${esc(d.titulo)}</b><span class="small muted">≈ ${minDia(d, semDe(si.n))} min · ${efTxt(efectivasDia(d, si.n))}</span></div><button class="pill-btn" data-a="empezar" data-dow="${d.dow}">${S.act && S.act.dow === d.dow ? "Seguir" : "Empezar"}</button></div>`;
+      h += `<div class="today"><span class="ico">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy · ${d.corto}${hoyHecho ? " · hecho" : ""}</p><b>${esc(d.titulo)}</b><span class="small muted">≈ ${minDia(d, semDe(si.n))} min · ${efTxt(efectivasDia(d, si.n))}</span></div><button class="pill-btn" data-a="empezar" data-dow="${d.dow}">${S.act && S.act.dow === d.dow ? "Seguir" : "Empezar"}</button></div>`;
     }
     // Días de esta semana que ya pasaron sin hacer su entrenamiento (sin importar qué día lo hayas hecho)
     const pend = pendientesSemana(now);
-    if (pend.length && RUT.reponer === false && !S.act && !hoyHecho) {
-      // Su plan no pide reponer: solo pregunta si recorre los días o sigue normal
-      const x = pend[pend.length - 1];
-      h += `<div class="info"><span><b>${esc(cap(cuandoTxt(x.iso)))} no registraste ${esc(x.titulo)}</b>. ¿Recorremos los días o sigues normal?</span><button class="btn sm" style="justify-self:start;margin-top:6px" data-a="nofui" data-f="${x.iso}">Ver opciones</button></div>`;
-    } else if (pend.length && RUT.reponer !== false && !(S.act && pend.some((x) => x.dow === S.act.dow))) {
+    if (pend.length && RUT.reponer !== false && !(S.act && pend.some((x) => x.dow === S.act.dow))) {
       const x = pend[0];
-      h += `<div class="info"><span><b>Te faltó ${esc(x.titulo)}</b> del ${esc(x.nombre.toLowerCase())}${pend.length > 1 ? " (y " + (pend.length - 1) + " más)" : ""}. ${hoyHecho ? "Puedes reponerlo otro día." : "¿Lo haces hoy en lugar de " + esc(d.descanso ? "descansar" : d.titulo) + "?"}</span>${hoyHecho ? "" : `<button class="btn sm" style="justify-self:start;margin-top:6px" data-a="empezar" data-dow="${x.dow}">Hacer ${esc(x.titulo)}</button>`}${hoyHecho || S.act ? "" : `<button class="btn sm" style="justify-self:start;margin-top:6px" data-a="nofui" data-f="${x.iso}">Recorrer los días</button>`}</div>`;
+      h += `<div class="info"><span><b>Te faltó ${esc(x.titulo)}</b> del ${esc(x.nombre.toLowerCase())}${pend.length > 1 ? " (y " + (pend.length - 1) + " más)" : ""}. ${hoyHecho ? "Puedes reponerlo otro día." : "¿Lo haces hoy en lugar de " + esc(d.descanso ? "descansar" : d.titulo) + "?"}</span>${hoyHecho ? "" : `<button class="btn sm" style="justify-self:start;margin-top:6px" data-a="empezar" data-dow="${x.dow}">Hacer ${esc(x.titulo)}</button>`}</div>`;
     }
     if (hoyCardio.length) h += `<p class="small muted">Cardio de hoy: ${esc(cardioTxt(hoyCardio.flatMap((s) => s.entradas)) || hoyCardio.map((s) => s.diaTitulo).join(", "))}</p>`;
     if (hoyOtra.length) h += `<button class="lnk small" data-a="verses" data-id="${esc(hoyOtra[hoyOtra.length - 1].id)}" style="justify-self:start">Fuera de rutina hoy: ${esc(hoyOtra.map((s) => s.diaTitulo).join(", "))} ›</button>`;
@@ -2644,8 +2620,7 @@ if (typeof module !== "undefined") {
     const si = semanaInfo(R, fecha, R.id === RUT.id ? ajSemana() : "auto");
     if (R.vacia) return { R, si, sem: null, ciclo: true, d: null };
     if (R.ciclo) return { R, si, sem: semDe(si.n, R), ciclo: true, d: R.id === RUT.id && fechaLocalISO(fecha) === fechaLocalISO(new Date()) ? diaHoy(fecha) : null };
-    const x = diaReal(R, fecha);
-    return { R, si, sem: semDe(si.n, R), d: x.d, de: x.de };
+    return { R, si, sem: semDe(si.n, R), d: diasDe(R, si.n || R.semanasTotal).find((x) => x.dow === fecha.getDay()) };
   }
   /* Entrenamientos de la semana cuyo día ya pasó y no se hicieron en ningún día de la semana */
   function pendientesSemana(now) {
@@ -2658,8 +2633,8 @@ if (typeof module !== "undefined") {
       const f = sumarDias(lun, i);
       if (fechaLocalISO(f) >= hoy) break;
       const p = diaPlan(f);
-      if (p.R.id !== RUT.id || !p.d || p.d.descanso || p.si.estado === "antes" || hechos.has(p.d.dow) || noFuiDe(fechaLocalISO(f))) continue;
-      out.push(Object.assign({}, p.d, { iso: fechaLocalISO(f) }));
+      if (p.R.id !== RUT.id || !p.d || p.d.descanso || p.si.estado === "antes" || hechos.has(p.d.dow)) continue;
+      out.push(p.d);
     }
     return out;
   }
@@ -2708,7 +2683,7 @@ if (typeof module !== "undefined") {
     const fecha = fechaDeISO(sh.f), now = new Date(), dd = diasEntre(now, fecha);
     const ses = S.ses.filter((s) => fechaLocalISO(new Date(s.inicio)) === sh.f).sort((a, b) => (a.inicio < b.inicio ? -1 : 1));
     const ws = S.reloj.filter((w) => !w.ses && fechaLocalISO(new Date(w.inicio)) === sh.f);
-    const { R, si, sem, d: d1, de, ciclo } = diaPlan(fecha), nf = noFuiDe(sh.f);
+    const { R, si, sem, d: d1, ciclo } = diaPlan(fecha), nf = noFuiDe(sh.f);
     // Ciclo, un día que viene: lo que tocaría si entrena todos los días
     const px = ciclo && !d1 && dd > 0 && dd < 15 && !R.vacia && R.id === RUT.id ? cicloEn(dd) : null, d = d1 || (px && px.repite && !px.ej.length ? null : px);
     const cuando = dd === 0 ? "Hoy" : dd === -1 ? "Ayer" : dd === 1 ? "Mañana" : "";
@@ -2718,12 +2693,11 @@ if (typeof module !== "undefined") {
     const lunF = lunesDe(fecha), finF = sumarDias(lunF, 7);
     const movida = d && !d.descanso && !ciclo ? S.ses.find((s) => !s.libre && !s.fuera && s.dia === d.dow && s.bloque === R.id && fechaLocalISO(new Date(s.inicio)) !== sh.f && new Date(s.inicio) >= lunF && new Date(s.inicio) < finF) : null;
     if (movida) h += `<p class="sec-t" style="margin:0">Lo hiciste otro día</p><div class="list">${filaSesion(movida)}</div>`;
-    else if (!nf && !ses.length && !ws.length && dd < 0) h += `<p class="muted">${ciclo && arranqueDe(R) && arranqueDe(R).fecha === sh.f ? "Aquí empezaste tu rutina: " + esc((R.dias.find((x) => x.dow === R.arranque.dow) || {}).titulo || "") + "." : ciclo ? "No registraste entrenamiento ese día." : d && !d.descanso ? "No registraste entrenamiento ese día." : "Día de descanso."}</p>${!ciclo && puedeNoIr(sh.f) ? `<button class="btn block" data-a="nofui" data-f="${sh.f}">No pude ir: recorrer los días</button>` : ""}`;
+    else if (!nf && !ses.length && !ws.length && dd < 0) h += `<p class="muted">${ciclo && arranqueDe(R) && arranqueDe(R).fecha === sh.f ? "Aquí empezaste tu rutina: " + esc((R.dias.find((x) => x.dow === R.arranque.dow) || {}).titulo || "") + "." : ciclo ? "No registraste entrenamiento ese día." : d && !d.descanso ? "No registraste entrenamiento ese día." : "Día de descanso."}</p>`;
     if (R.vacia) return h + (dd >= 0 && !ses.length ? `<p class="muted">Todavía no tienes rutina. Cuando armes la tuya, aquí ves lo que toca cada día.</p>` : "");
-    if (nf) return h + `<p class="muted">${ciclo ? "Se recorrió: el que tocaba te espera y los demás siguen en orden." : nf === "recorre" ? "Lo de ese día se recorrió al siguiente." : "Ese día se saltó y la semana siguió igual."}</p>${lunesDe(fecha).getTime() === lunesDe(now).getTime() ? `<button class="btn block" data-a="nofui-quitar" data-f="${sh.f}">Deshacer</button>` : ""}`;
+    if (nf) return h + `<p class="muted">Se recorrió: el que tocaba te espera y los demás siguen en orden.</p>${lunesDe(fecha).getTime() === lunesDe(now).getTime() ? `<button class="btn block" data-a="nofui-quitar" data-f="${sh.f}">Deshacer</button>` : ""}`;
     if (px) h += `<p class="muted">Si entrenas todos los días hasta entonces. El día que no puedas ir, todo se recorre y no se pierde ninguno.</p>`;
     else if (ciclo && !d && dd > 0) h += `<p class="muted">Tu rutina va por ciclo: ese día te toca el que siga después de tu último entrenamiento.</p>`;
-    if (de && !ses.length) h += `<p class="small muted">Es el del ${esc(dowDe(de)[1].toLowerCase())}: se recorrió porque no pudiste ir.</p>`;
     if (movida) return h;
     if (!d) return h;
     const yaHecho = ses.some((s) => !s.libre && !s.fuera);
@@ -6410,8 +6384,6 @@ if (typeof module !== "undefined") {
     const d = iso === hoy ? cicloMas(0) : cicloEn(diasEntre(new Date(), fecha));
     return d && d.repite && !d.ej.length ? recRepite(d) || d : d; // el día que repite otro cuenta como el recomendado
   }
-  // Rutina por días de la semana: si se recorrieron, lo que de verdad toca ese día
-  predCiclo.semana = (r, fecha) => diaReal(r, fecha).d;
   /* Todo lo de un día: dieta vigente, qué entrenas hoy y mañana, tipo (automático o a mano) y el plan */
   function nutDia(fecha) {
     const dp = dietaPara(S.dietas, fecha);
@@ -7364,7 +7336,7 @@ if (typeof module !== "undefined") {
   const wNombre = (t) => { const n = String(t).replace(/\s*\([^)]*\)/g, "").trim(); return n.length > 36 ? n.split(",")[0] : n; };
   function wEntreno(d, si, sem) {
     if (!d) return {};
-    if (d.descanso) return { t: d.titulo || "Descanso", d: 1, g: d.noFui ? "Sin problema: tu semana ya quedó acomodada" : "Recupera" };
+    if (d.descanso) return { t: d.titulo || "Descanso", d: 1, g: "Recupera" };
     const ej = d.ej || [];
     if (!ej.length) return { t: d.titulo, g: d.repite ? "Tú eliges cuál" : "" };
     const s2 = si.estado === "en" || si.estado === "fija" ? sem : null, n = seriesDia(d, s2);
@@ -7441,76 +7413,35 @@ if (typeof module !== "undefined") {
     if (!r || !r.ok) toast("Mantén presionada tu pantalla de inicio → Widgets → Heavy Gym");
   };
 
-  /* ───────── «No pude ir»: cerraron el gym, se atravesó algo… ─────────
-     S.aj.noFui = { "2026-12-25": "recorre" | "salta" }. Si ese día sí hay una sesión de la rutina, la marca no cuenta.
-     Por ciclo el orden ya se recorre solo (el que toca espera hasta que lo haces); la marca lo deja claro y corre lo que sigue.
-     Por días de la semana, «recorre» pasa lo de ese día al siguiente hasta que un descanso lo absorbe (logic.js recorrerSemana). */
+  /* ───────── «Hoy no pude ir»: cerraron el gym, se atravesó algo… SOLO en rutinas por ciclo ─────────
+     Por días de la semana NO se recorre nada: por algo se pone cada día.
+     S.aj.noFui = { "2026-12-25": "recorre" }. Si ese día sí hay una sesión de la rutina, la marca no cuenta.
+     El orden ya se recorre solo (el que toca espera hasta que lo haces); la marca lo deja claro y corre lo que sigue. */
   const conSesion = (iso) => S.ses.some((s) => !s.libre && !s.fuera && fechaLocalISO(new Date(s.inicio)) === iso);
-  const noFuiDe = (iso) => { const m = S.aj.noFui && S.aj.noFui[iso]; return m && !conSesion(iso) ? m : null; };
-  function semanaReal(R, fecha, marcas) {
-    const lun = lunesDe(fecha), l0 = lun.getTime(), aj = R.id === RUT.id ? ajSemana() : "auto";
-    const dias = Array.from({ length: 7 }, (_, i) => { const f = sumarDias(lun, i), si = semanaInfo(R, f, aj); return { iso: fechaLocalISO(f), d: diasDe(R, si.n || R.semanasTotal).find((x) => x.dow === f.getDay()) }; });
-    const ms = marcas || Object.fromEntries(dias.map((x) => [x.iso, noFuiDe(x.iso)]).filter(([, m]) => m));
-    if (!Object.keys(ms).length) return { dias: dias.map((x) => ({ iso: x.iso, d: x.d, de: null, nf: null })), fuera: [] };
-    const r = recorrerSemana(dias, ms, (dow, iso) => S.ses.some((s) => !s.libre && !s.fuera && s.bloque === R.id && s.dia === dow && new Date(s.inicio).getTime() >= l0 && fechaLocalISO(new Date(s.inicio)) < iso));
-    r.dias.forEach((x, i) => { if (x.nf) x.d = Object.assign({}, dias[i].d || {}, { dow: fechaDeISO(x.iso).getDay(), descanso: true, noFui: true, titulo: "No pudiste ir", extra: "", ej: [] }); });
-    return r;
-  }
-  const diaReal = (R, fecha) => { const iso = fechaLocalISO(fecha); return semanaReal(R, fecha).dias.find((x) => x.iso === iso); };
-  // En ciclo: lo que tocaría en una fecha que viene si entrena todos los días desde hoy (o desde mañana, si hoy no pudo)
+  const noFuiDe = (iso) => { const m = RUT.ciclo && !RUT.vacia && S.aj.noFui && S.aj.noFui[iso]; return m && !conSesion(iso) ? m : null; };
+  // Lo que tocaría en una fecha que viene si entrena todos los días desde hoy (o desde mañana, si hoy no pudo)
   const cicloEn = (dd) => cicloMas(noFuiDe(fechaLocalISO(new Date())) ? dd - 1 : dd);
-  const dowDe = (iso) => DOWS.find((x) => x[0] === fechaDeISO(iso).getDay());
-  const cuandoTxt = (iso) => { const n = diasEntre(new Date(), fechaDeISO(iso)); return n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : "el " + dowDe(iso)[1].toLowerCase(); };
-  // ¿Se puede marcar? Hoy, o un día de esta semana que ya pasó, si tocaba entrenar y no hay sesión
+  const cuandoTxt = (iso) => { const n = diasEntre(new Date(), fechaDeISO(iso)); return n === 0 ? "hoy" : n === 1 ? "mañana" : "el " + DOWS.find((x) => x[0] === fechaDeISO(iso).getDay())[1].toLowerCase(); };
+  // ¿Se puede marcar? Solo hoy, por ciclo, sin sesión hecha ni abierta
   function puedeNoIr(iso) {
-    const now = new Date(), f = fechaDeISO(iso), hoy = fechaLocalISO(now);
-    if (RUT.vacia || iso > hoy || lunesDe(f).getTime() !== lunesDe(now).getTime() || conSesion(iso) || noFuiDe(iso) || (S.act && !S.act.fuera)) return false;
-    const si = semanaInfo(RUT, f, ajSemana()); if (si.estado === "antes" || si.estado === "despues") return false;
-    if (RUT.ciclo) return iso === hoy;
-    const x = diaReal(RUT, f); return !!x.d && !x.d.descanso;
+    if (!RUT.ciclo || RUT.vacia || iso !== fechaLocalISO(new Date()) || conSesion(iso) || noFuiDe(iso) || (S.act && !S.act.fuera)) return false;
+    const si = semanaInfo(RUT, new Date(), ajSemana()); return si.estado !== "antes" && si.estado !== "despues";
   }
-  /* Cómo queda la semana si ese día se recorre: solo los días de hoy en adelante, y avisos */
-  function vistaRecorrer(iso) {
-    const f = fechaDeISO(iso), hoy = fechaLocalISO(new Date()), ms = Object.fromEntries(Object.keys(S.aj.noFui || {}).map((k) => [k, noFuiDe(k)]).filter(([, m]) => m));
-    const antes = semanaReal(RUT, f), r = semanaReal(RUT, f, Object.assign({}, ms, { [iso]: "recorre" })), era = antes.dias.find((x) => x.iso === iso).d;
-    const dias = r.dias.filter((x) => x.iso > iso && x.iso >= hoy).map((x) => ({ iso: x.iso, d: x.d, cambia: ((antes.dias.find((y) => y.iso === x.iso) || {}).d || {}).dow !== (x.d || {}).dow }));
-    // Dos días de pierna seguidos que antes no estaban (cuenta el lunes que sigue)
-    const lunSig = sumarDias(lunesDe(f), 7), p = (l) => l.map((x) => ({ iso: x.iso, p: esDiaPierna(x.d, EJ) })), sig = { iso: fechaLocalISO(lunSig), d: semanaReal(RUT, lunSig).dias[0].d };
-    const juntos = (l) => l.map((x, i) => (i && x.p && l[i - 1].p ? l[i - 1].iso + "|" + x.iso : null)).filter(Boolean), viejos = juntos(p(antes.dias.concat([sig])));
-    const pierna = juntos(p(r.dias.concat([sig]))).find((k) => !viejos.includes(k));
-    return { era, dias, fuera: r.fuera, pierna: pierna ? pierna.split("|") : null, cabe: !r.fuera.some((d) => d.dow === era.dow) };
-  }
-  const filaRec = (iso, d, cambia) => `<div class="li"><span class="k">${dowDe(iso)[2]}</span><div class="li-t"><b>${esc(d && !d.descanso ? d.titulo : "Descanso")}</b><span>${cap(cuandoTxt(iso))}${cambia ? "" : " · igual"}</span></div>${cambia ? '<span class="pill">se mueve</span>' : ""}</div>`;
   HOJAS.nofui = (sh) => {
-    const hoy = fechaLocalISO(new Date()), cab = (t) => `<div class="sheet-h"><div><p class="eyebrow">${sh.f === hoy ? "Hoy" : cap(cuandoTxt(sh.f))} no pude ir</p><h2>${t}</h2></div>${xBtn()}</div>`;
-    if (RUT.ciclo) {
-      const d = diaHoy(new Date()), n = Math.min(5, diasCiclo().length);
-      return cab("Se recorre todo un día") + `<p class="muted">${esc(d.titulo)} te espera hasta que lo hagas y los demás siguen en el mismo orden. No se pierde ninguno.</p>
-        <p class="sec-t" style="margin:0">Así queda si vas todos los días</p><div class="list">${Array.from({ length: n }, (_, i) => { const f = sumarDias(new Date(), i + 1), x = cicloMas(i); return `<div class="li"><span class="k">${esc(x.corto)}</span><div class="li-t"><b>${esc(x.titulo)}</b><span>${cap(cuandoTxt(fechaLocalISO(f)))}</span></div></div>`; }).join("")}</div>
-        <p class="small dim">Si otro día tampoco puedes, no pasa nada: el que toca se queda esperando.</p>
-        <button class="btn primary block" data-a="nofui-ok" data-f="${sh.f}" data-v="recorre">Recorrer</button>`;
-    }
-    const v = vistaRecorrer(sh.f), lista = v.dias.map((x) => filaRec(x.iso, x.d, x.cambia)).join("");
-    return cab(esc(v.era.titulo)) + (v.cabe ? `<p class="sec-t" style="margin:0">Si recorres los días</p><div class="list">${lista}</div>
-        ${v.fuera.length ? `<div class="info"><span>Esta semana ya no cabe <b>${esc(v.fuera.map((d) => d.titulo).join(" ni "))}</b>. El lunes sigues con tu semana normal.</span></div>` : '<p class="small dim">Lo absorbe tu día de descanso y el lunes sigues con tu semana normal.</p>'}
-        ${v.pierna ? `<div class="info"><span>Quedarían dos días de pierna seguidos: ${esc(cuandoTxt(v.pierna[0]))} y ${esc(cuandoTxt(v.pierna[1]))}. Si traes las piernas cansadas, mejor sáltalo.</span></div>` : ""}
-        <button class="btn primary block" data-a="nofui-ok" data-f="${sh.f}" data-v="recorre">Recorrer los días</button>
-        <button class="btn block" data-a="nofui-ok" data-f="${sh.f}" data-v="salta">Saltarlo y seguir normal</button>`
-      : `<p class="muted">Ya no queda día libre esta semana para recorrerlo. Puedes saltarlo, o hacerlo cuando quieras en «Entrenar otro día».</p>
-        <button class="btn primary block" data-a="nofui-ok" data-f="${sh.f}" data-v="salta">Saltarlo y seguir normal</button>`);
+    const d = diaHoy(new Date()), n = Math.min(5, diasCiclo().length);
+    return `<div class="sheet-h"><div><p class="eyebrow">Hoy no pude ir</p><h2>Se recorre todo un día</h2></div>${xBtn()}</div>
+      <p class="muted">${esc(d.titulo)} te espera hasta que lo hagas y los demás siguen en el mismo orden. No se pierde ninguno.</p>
+      <p class="sec-t" style="margin:0">Así queda si vas todos los días</p><div class="list">${Array.from({ length: n }, (_, i) => { const f = sumarDias(new Date(), i + 1), x = cicloMas(i); return `<div class="li"><span class="k">${esc(x.corto)}</span><div class="li-t"><b>${esc(x.titulo)}</b><span>${cap(cuandoTxt(fechaLocalISO(f)))}</span></div></div>`; }).join("")}</div>
+      <p class="small dim">Si otro día tampoco puedes, no pasa nada: el que toca se queda esperando.</p>
+      <button class="btn primary block" data-a="nofui-ok" data-f="${sh.f}">Recorrer</button>`;
   };
   /* Tarjeta de Hoy cuando ya dijiste que hoy no pudiste */
-  function cardNoFui(now) {
-    const iso = fechaLocalISO(now), m = noFuiDe(iso); if (!m) return "";
-    const man = RUT.ciclo ? diaHoy(now) : diaReal(RUT, sumarDias(now, 1)).d, entrena = man && !man.descanso;
-    return `<div class="today"><span class="ico off">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy no pudiste ir</p><b>${entrena ? "Mañana: " + esc(man.titulo) : "Mañana descansas"}</b><span class="small muted">${m === "recorre" ? "Los demás días se recorren." : "Ese día se saltó; lo demás sigue igual."}</span></div><button class="pill-btn" data-a="nofui-quitar" data-f="${iso}">Sí voy</button></div>`;
-  }
+  const cardNoFui = (now) => `<div class="today"><span class="ico off">${svg(ICON.pesa)}</span><div class="grow"><p class="eyebrow">Hoy no pudiste ir</p><b>Mañana: ${esc(diaHoy(now).titulo)}</b><span class="small muted">Los demás días se recorren.</span></div><button class="pill-btn" data-a="nofui-quitar" data-f="${fechaLocalISO(now)}">Sí voy</button></div>`;
   Object.assign(A, {
     nofui(el) { S.sheet = { tipo: "nofui", id: el.dataset.f, f: el.dataset.f }; renderSheet(); },
     "nofui-ok"(el) {
       const lim = fechaLocalISO(sumarDias(new Date(), -120)), m = Object.fromEntries(Object.entries(S.aj.noFui || {}).filter(([k]) => k >= lim)); // no se acumulan para siempre
-      m[el.dataset.f] = el.dataset.v; S.aj.noFui = m; saveAj(); S.sheet = null; go("hoy"); if (NUT_ON) programarAvisosNut();
-      toast(el.dataset.v === "recorre" ? "Listo: se recorrieron los días" : "Listo: ese día se saltó");
+      m[el.dataset.f] = "recorre"; S.aj.noFui = m; saveAj(); S.sheet = null; go("hoy"); if (NUT_ON) programarAvisosNut(); toast("Listo: se recorrieron los días");
     },
     "nofui-quitar"(el) { if (S.aj.noFui) delete S.aj.noFui[el.dataset.f]; saveAj(); S.sheet = null; go("hoy"); if (NUT_ON) programarAvisosNut(); toast("Listo, quedó como estaba"); },
   });
@@ -7755,7 +7686,7 @@ if (typeof module !== "undefined") {
     const faltan = NAT && S.aj.salud && conReloj() ? S.ui.saludFaltan || [] : [];
     return `<div class="sheet-h"><div><p class="eyebrow">Heavy Gym ${VERSION}</p><h2>Lo nuevo</h2></div>${xBtn()}</div>
     <div class="list">${[
-      [ICON.lista, "¿Hoy no pudiste ir?", RUT.ciclo ? "Toca «Hoy no pude ir» en Hoy: el que toca te espera y los demás se recorren en orden. Y al tocar un día que viene ves qué te tocaría." : "Toca «Hoy no pude ir» en Hoy: lo de ese día pasa al siguiente y los demás se recorren hasta tu descanso. También puedes saltarlo. Antes de aceptar ves cómo queda."],
+      ...(RUT.ciclo && !RUT.vacia ? [[ICON.lista, "¿Hoy no pudiste ir?", "Toca «Hoy no pude ir» en Hoy: el que toca te espera y los demás se recorren en orden. Y al tocar un día que viene ves qué te tocaría."]] : []),
       ...(NAT && NAT.widget && !S.ui.novVio16 ? [[ICON.casa, "Widget «Hoy toca»", "Lo que te toca hoy, con ejercicios y series, en tu pantalla de inicio. «Empezar» abre la sesión con un toque y cambia solo cada día."]] : []),
       ...(WEB || S.ui.novVio15 ? [] : [[ICON.grafica, "Cada peso con su unidad", "En Ajustes → Unidades eliges por separado los pesos del gimnasio (kg, lb o ambos) y tu peso corporal (kg o lb). Cambiar uno ya no mueve el otro."]]),
       ...(S.ui.novSolo ? [] : [[ICON.pesa, "Recuerda tu aparato", "Cada ejercicio abre con la opción que usaste la vez pasada, no con la primera de la lista. Cámbiala con un toque si está ocupada."],
@@ -7789,11 +7720,12 @@ if (typeof module !== "undefined") {
       S.aj.bienvenida = true; S.aj.visto11 = true; S.aj.visto12 = true; S.aj.visto13 = true; S.aj.visto14 = true; S.aj.visto15 = true; S.aj.visto16 = true; S.aj.visto17 = true; S.aj.vistoAsis = true; saveAj();
       S.sheet = { tipo: "bienvenida" }; renderSheet(); return;
     }
-    if (S.aj.visto17) return;
+    const kNov = RUT.ciclo && !RUT.vacia ? "visto17" : WEB ? "visto14" : NAT && NAT.widget ? "visto16" : "visto15"; // visto17 («Hoy no pude ir») solo es por ciclo
+    if (S.aj[kNov]) return;
     S.ui.novSolo = !!S.aj.visto14; // quien ya vio las anteriores solo ve lo de esta versión
     S.ui.novVio15 = !!S.aj.visto15;
     S.ui.novVio16 = !!S.aj.visto16;
-    S.aj.visto17 = true; S.aj.visto14 = true; if (!WEB) S.aj.visto15 = true; if (NAT && NAT.widget) S.aj.visto16 = true; saveAj();
+    S.aj[kNov] = true; S.aj.visto14 = true; if (!WEB) S.aj.visto15 = true; if (NAT && NAT.widget) S.aj.visto16 = true; saveAj();
     S.sheet = { tipo: "novedades" }; renderSheet();
   }
 
