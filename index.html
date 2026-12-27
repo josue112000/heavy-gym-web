@@ -1025,12 +1025,13 @@ body[data-v="enfoque"] #app { padding: 0; max-width: none; margin: 0; background
 .enf-c { display: grid; gap: 4px; background: #0b0b0c; border: 1px solid #1a1a1d; border-radius: 20px; padding: 10px 8px 8px; }
 .enf-l { display: flex; justify-content: space-between; gap: 6px; padding: 0 8px; font-family: var(--f-display); font-weight: 600; font-size: 12px; letter-spacing: .04em; color: #9a9aa0; white-space: nowrap; }
 .enf-l small { font: 400 12px var(--f-body, Lato, sans-serif); letter-spacing: 0; color: #6d6d73; overflow: hidden; text-overflow: ellipsis; }
-.enf-st { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.enf-c:focus-within { border-color: #fff; }
+.enf-st { container-type: inline-size; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
 .enf-st button { height: 56px; font-size: 28px; font-weight: 300; color: #b9b9be; }
 .enf-st button:active { color: #fff; }
-.enf-st input { width: 100%; min-width: 0; border: 0; background: none; color: #fff; text-align: center; font-family: var(--f-display); font-weight: 600; font-size: clamp(28px, 9vw, 40px); padding: 0; outline: none; }
+.enf-st input { width: 100%; min-width: 0; border: 0; background: none; color: #fff; text-align: center; font-family: var(--f-display); font-weight: 600; font-size: min(clamp(28px, 9vw, 40px), calc((100cqw - 90px) / var(--n, 2))); padding: 0; outline: none; caret-color: #fff; }
 .enf-st input::placeholder { color: #55555b; opacity: 1; }
-.enf-st input:focus { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: #fff; }
+.enf-ak { display: none; margin: 0; text-align: center; font-size: 14px; color: #8b8b91; } .enf-ak b { color: #e6e6ea; }
 .enf-r { display: grid; grid-template-columns: 40px repeat(5, 1fr); align-items: center; gap: 6px; }
 .enf-r span { font-family: var(--f-display); font-weight: 600; font-size: 12px; color: #8b8b91; }
 .enf-r button { height: 40px; border-radius: 12px; background: #0b0b0c; border: 1px solid #1a1a1d; font-family: var(--f-display); font-weight: 600; font-size: 14px; color: #8b8b91; }
@@ -1058,6 +1059,16 @@ body[data-v="enfoque"] #app { padding: 0; max-width: none; margin: 0; background
 .mus-l button.on { border-color: var(--fg); }
 .mus-l button.va { animation: enf-late 1s ease-in-out infinite; }
 .mus-l img, .mus-l .enf-ma { width: 50px; height: 50px; border-radius: 13px; }
+.mus-g { list-style: none; counter-reset: g; display: grid; gap: 0; margin: 4px 0; padding: 0; }
+.mus-g li { counter-increment: g; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 9px 0; font-size: 15px; line-height: 1.35; align-items: start; }
+.mus-g li::before { content: counter(g); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font: 600 14px var(--f-display); }
+.mus-g li > span { padding-top: 4px; }
+.mus-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); }
+.mus-sw b { font-size: 14px; } .mus-sw .tog { flex: none; pointer-events: none; }
+.mus-e { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); } .mus-e span { flex: 1; min-width: 0; }
+.mus-e i { width: 9px; height: 9px; border-radius: 50%; background: var(--fg); flex: none; animation: enf-late 1.2s ease-in-out infinite; }
+.mus-b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mus-d summary { font-size: 14px; color: var(--muted); padding: 6px 0; cursor: pointer; } .mus-d p { margin: 4px 0 10px; }
 .mus-l b { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.2; }
 .enf-h, .enf-e, .enf-f, .enf-m, .enf-u, .enf-cmp { transition: opacity .8s ease; }
 .enf.calma :is(.enf-h, .enf-f, .enf-u) { opacity: .32; }
@@ -1100,6 +1111,37 @@ body[data-v="enfoque"] #app { padding: 0; max-width: none; margin: 0; background
   .enf-mn b { font-size: 17px; } .enf-mn b.l { font-size: 15.5px; } .enf-mn span { font-size: 14.5px; }
 }
 @media (min-width: 700px) and (max-height: 760px) { .enf:not(.fin) .enf-f { gap: 8px; } .enf-ok { min-height: 54px; } .enf-tt span, .enf-tt .t1, .enf-tt .t2 { font-size: 24px; } .enf-tt .t3 { font-size: 20px; } }
+/* Poco alto (teclado abierto o media pantalla): lo pone enfTeclado */
+.enf.corta:not(.fin) { grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 8px; padding-top: 2px; padding-bottom: 10px; }
+.enf.corta :is(.enf-chs, .enf-tp, .enf-m, .enf-cmp, .enf-pts, .enf-aro svg) { display: none !important; }
+.enf.corta .enf-h { min-height: 36px; } .enf.corta .enf-x { height: 36px; } .enf.corta .enf-nav { height: 30px; }
+.enf.corta .enf-tt span { font-size: 25px; } .enf.corta .enf-tt .t1 { font-size: 23px; } .enf.corta .enf-tt .t2 { font-size: 21px; } .enf.corta .enf-tt .t3 { font-size: 19px; } .enf.corta .enf-tt small { font-size: 14px; }
+.enf.corta .enf-s { font-size: 14px; }
+.enf.corta .enf-z { container-type: normal; }
+.enf.corta .enf-zi { height: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+.enf.corta .enf-aro { width: auto; height: auto; }
+.enf.corta .enf-in { position: static; display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 4px 16px; border-radius: 999px; background: #121214; }
+.enf.corta .enf-in span { font-size: 14px; max-width: none; white-space: nowrap; }
+.enf.corta .enf-in .enf-num { font-size: 20px; line-height: 1.3; letter-spacing: 0; } .enf.corta .enf-num i { font-size: 15px; color: #a9a9af; }
+.enf.corta[data-d="ya"] .enf-in { background: #fff; }
+.enf.corta .enf-u { min-height: 0; }
+.enf.corta .enf-tb { flex-direction: row; } .enf.corta .enf-tb button { min-height: 38px; }
+.enf.corta .enf-ant { max-width: none; }
+.enf.corta .enf-f { align-self: end; gap: 8px; }
+.enf.corta .enf-ok { min-height: 56px; } .enf.corta .enf-r button { height: 36px; } .enf.corta .enf-c { padding: 8px 8px 4px; } .enf.corta .enf-st button { height: 46px; }
+.enf.esc .enf-u { display: none; } .enf.esc .enf-ak { display: block; }
+.enf.esc .enf-st { grid-template-columns: minmax(0, 1fr); } .enf.esc .enf-st button { display: none; }
+.enf.esc .enf-st input { height: 66px; font-size: min(52px, calc((100cqw - 12px) / var(--n, 2))); }
+.enf.baja:not(.fin) { grid-template-rows: auto auto minmax(0, 1fr); gap: 6px; } .enf.baja :is(.enf-h, .enf-barra) { display: none; }
+.enf.baja .enf-ok { min-height: 46px; } .enf.baja .enf-ok small { display: none; } .enf.baja .enf-r button { height: 32px; } .enf.baja .enf-f { gap: 6px; } .enf.baja .enf-c { gap: 0; padding: 6px 8px 2px; } .enf.baja.esc .enf-st input { height: 46px; font-size: min(42px, calc((100cqw - 12px) / var(--n, 2))); }
+.enf.baja .enf-tt span { font-size: 20px; } .enf.baja .enf-tt :is(.t1, .t2) { font-size: 18px; } .enf.baja .enf-tt .t3 { font-size: 16px; } .enf.baja .enf-tt small { font-size: 13px; }
+@media (min-width: 700px) {
+  .enf.corta:not(.fin) { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr); padding: 2px 28px 12px; column-gap: 28px; }
+  .enf.corta:not(.fin) .enf-e { grid-column: 1; grid-row: 3; align-self: end; }
+  .enf.corta:not(.fin) .enf-z { grid-column: 1; grid-row: 4; }
+  .enf.corta:not(.fin) .enf-f { grid-column: 2; grid-row: 3 / 5; align-self: center; gap: 10px; }
+  .enf.baja.esc .enf-st input { height: 56px; }
+}
 @media (prefers-reduced-motion: reduce) { .enf *, .enf { animation: none !important; } }
 
 /* Tempo explicado: la foto se mueve al ritmo de ese ejercicio */
@@ -8376,22 +8418,26 @@ if (typeof module !== "undefined") {
     const b = bloque(id), f = b.st.filas[j], falta = enfFalta(b, j), l = enfLuego(id, f);
     return `<button class="enf-ok" data-a="enf-ok" id="enf-ok">${falta && num(f.p) == null && num(f.r) == null ? "Escribe " + (falta === "reps" ? "tus reps" : "tu " + falta) : `Terminé la serie${l ? `<small>${esc(l)}</small>` : ""}`}</button>`;
   }
+  // Cuánto ocupa un número, en «em»: con eso el tamaño baja solo y nunca se corta (117.5, 102.25…)
+  const anchoNum = (t) => Math.max(1.4, [...String(t)].reduce((x, c) => x + (/[.,]/.test(c) ? 0.34 : 0.7), 0)).toFixed(2);
+  const ajustaNum = (el) => el.style.setProperty("--n", anchoNum(el.value || el.placeholder));
   const PASO = (k) => (k === "p" ? (pu() === "lb" ? 5 : 2.5) : k === "s" ? 5 : k === "d" ? 0.5 : 1);
   function camposEnf(id) {
     const b = bloque(id), j = enfPend(id); if (j < 0) return "";
     const f = b.st.filas[j], ant = previos(b).ph[j], cs = (CAMPOS[EJ[b.ej].registro] || CAMPOS.peso_reps).filter(Boolean), q = cs.some(([k]) => k === "q");
     const un = (k) => (k === "p" ? pu() : k === "d" ? S.aj.dist : k === "s" ? "seg" : k === "m" ? "min" : k === "r" ? (f.reps ? "meta " + f.reps : "reps") : "");
-    const rirs = String(f.rir || "").match(/\d/g) || [];
-    return `<div class="enf-cs">${cs.filter(([k]) => k !== "q").slice(0, 2).map(([k, l]) => `<div class="enf-c"><span class="enf-l">${esc(l)}<small>${esc(un(k))}</small></span><div class="enf-st"><button data-a="enf-mas" data-k="${k}" data-d="-1" aria-label="Menos ${esc(l.toLowerCase())}">−</button><input class="num" id="enf-${k}" type="text" inputmode="${k === "r" || k === "s" ? "numeric" : "decimal"}" autocomplete="off" enterkeyhint="done" data-in="${k}" data-i="${id}" data-j="${j}" value="${esc(f[k] || "")}" placeholder="${esc(valorPrevio(ant, k, pu()) || "0")}" aria-label="${esc(l)}"><button data-a="enf-mas" data-k="${k}" data-d="1" aria-label="Más ${esc(l.toLowerCase())}">+</button></div></div>`).join("")}</div>
+    const rirs = String(f.rir || "").match(/\d/g) || [], vis = cs.filter(([k]) => k !== "q").slice(0, 2);
+    return `<p class="enf-ak">${ant ? "La vez pasada: <b class=\"num\">" + esc(vezPasada(b, ant)) + "</b>" : "Primera vez con este ejercicio"}</p><div class="enf-cs">${vis.map(([k, l], n) => { const ph = String(valorPrevio(ant, k, pu()) || "0"); return `<div class="enf-c"><span class="enf-l">${esc(l)}<small>${esc(un(k))}</small></span><div class="enf-st"><button data-a="enf-mas" data-k="${k}" data-d="-1" aria-label="Menos ${esc(l.toLowerCase())}">−</button><input class="num" id="enf-${k}" type="text" inputmode="${k === "r" || k === "s" ? "numeric" : "decimal"}" autocomplete="off" enterkeyhint="${n < vis.length - 1 ? "next" : "done"}" data-in="${k}" data-i="${id}" data-j="${j}" value="${esc(f[k] || "")}" placeholder="${esc(ph)}" style="--n:${anchoNum(f[k] || ph)}" aria-label="${esc(l)}"><button data-a="enf-mas" data-k="${k}" data-d="1" aria-label="Más ${esc(l.toLowerCase())}">+</button></div></div>`; }).join("")}</div>
       ${q && f.tipo !== "cal" && f.tipo !== "rampa" ? `<div class="enf-r"><span>RIR</span>${[0, 1, 2, 3, 4].map((n) => `<button class="${String(f.q) === String(n) ? "on" : ""}${rirs.includes(String(n)) ? " meta" : ""}" data-a="enf-rir" data-v="${n}" aria-pressed="${String(f.q) === String(n)}">${n}</button>`).join("")}</div>` : ""}`;
   }
   const MUS = { prev: '<path d="M18.5 5.5v13L9 12z"/><path d="M6 5.5v13" fill="none"/>', next: '<path d="M5.5 5.5v13L15 12z"/><path d="M18 5.5v13" fill="none"/>', play: '<path d="M8 5l11 7-11 7z"/>', pausa: '<path d="M8.5 5.5v13M15.5 5.5v13" fill="none" stroke-width="3.4"/>' };
   const msvg = (k) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MUS[k]}</svg>`;
   ICON.nota = '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>';
-  /* Sirve con cualquier reproductor (MusicaPlugin). Tres casos: se sabe la canción; ya eligió reproductor pero no hay canción; aún no elige */
+  /* Sirve con cualquier reproductor (MusicaPlugin). Se sabe la canción; ya eligió reproductor pero no hay canción (la busca, falta el paso de Spotify o esa app no la dice); aún no elige */
+  const SPOT = "com.spotify.music";
   function musicaHTML() {
     const m = S.ui.mus || {}, ar = S.ui.musArte, url = m.arte && ar && ar.id === m.arte ? ar.url : "";
-    const [t, s, a] = m.titulo ? [m.titulo, m.artista || m.app || "", "mus-abrir"] : m.pkg ? (m.sonando ? ["¿No sale la canción?", "Toca para arreglarlo", "mus-elegir"] : ["Dale ▶ a tu música", "Aquí sale la canción de " + m.app, "mus-abrir"]) : ["Ver qué canción suena", "Toca para elegir", "mus-elegir"];
+    const [t, s, a] = m.titulo ? [m.titulo, m.artista || m.app || "", "mus-abrir"] : m.pkg ? (m.sonando ? (m.buscando ? ["Buscando la canción…", m.app, "mus-elegir"] : m.pkg === SPOT ? ["Falta un paso en Spotify", "Toca para ver la canción", "mus-elegir"] : m.agotado ? ["Suena en " + m.app, "No dice qué canción es", "mus-elegir"] : ["¿No sale la canción?", "Toca para arreglarlo", "mus-elegir"]) : ["Dale ▶ a tu música", "Aquí sale la canción de " + m.app, "mus-abrir"]) : ["Ver qué canción suena", "Toca para elegir", "mus-elegir"];
     return `<button class="enf-mt" data-a="${a}"><span class="enf-ma">${url ? `<img src="${url}" alt="">` : svg(ICON.nota, 24)}</span><span class="enf-mn"><b class="${t.length > 34 ? "l" : ""}">${esc(t)}</b><span>${esc(s)}</span></span></button>
       <button data-a="mus" data-k="prev" aria-label="Canción anterior">${msvg("prev")}</button><button class="pp" data-a="mus" data-k="play" aria-label="${m.sonando ? "Pausar" : "Reproducir"}">${msvg(m.sonando ? "pausa" : "play")}</button><button data-a="mus" data-k="next" aria-label="Canción siguiente">${msvg("next")}</button>`;
   }
@@ -8428,21 +8474,69 @@ if (typeof module !== "undefined") {
       arc.setAttribute("stroke-dashoffset", (ARO * (1 - fr)).toFixed(1)); if (ag) ag.style.transform = `translateY(${nivel(fr)}px)`; r.dataset.u = s <= 10 ? "1" : "";
     }
     // Sin tocar un rato: se atenúa lo demás (cuida el AMOLED) y se mueve unos pixeles cada minuto para no marcar la pantalla
-    if (r) { r.classList.toggle("calma", ahora - (S.ui.enfToque || ahora) > 15000 && !S.sheet); const m = Math.floor(ahora / 60000) % 4; r.style.transform = `translate(${[0, 2, 0, -2][m]}px, ${[0, 1, 3, 1][m]}px)`; }
+    if (r) { r.classList.toggle("calma", ahora - (S.ui.enfToque || ahora) > 15000 && !S.sheet && !enfEscribe()); const m = Math.floor(ahora / 60000) % 4; r.style.transform = `translate(${[0, 2, 0, -2][m]}px, ${[0, 1, 3, 1][m]}px)`; }
     if (HAY_MUS && document.visibilityState === "visible" && ahora - (S.ui.musT || 0) > 2500) { S.ui.musT = ahora; NAT.musica.estado().then(ponerMusica); }
   }
+  /* Con el teclado abierto (o la app en media pantalla) queda la mitad del alto: se guarda lo que no se usa al escribir y el aro pasa a ser un renglón */
+  const enfEscribe = () => { const a = document.activeElement; return a && a.closest && a.closest(".enf-st") && a.tagName === "INPUT" ? a : null; };
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  /* ya: el alto que va a quedar, para acomodarse antes de que suba el teclado */
+  function enfTeclado(ya) {
+    const r = document.getElementById("enf"); if (!r || r.dataset.d === "fin") return;
+    const vv = window.visualViewport, h = ya || Math.round(vv ? vv.height * (vv.scale || 1) : innerHeight), w = innerWidth, alto = S.ui.enfAlto || (S.ui.enfAlto = {}), foco = !!enfEscribe();
+    alto[w] = Math.max(alto[w] || 0, h); // el alto sin teclado, para cada ancho (cerrado y abierto)
+    const corta = h < (foco ? 660 : 600) || (foco && alto[w] - h > 120 && h < 720);
+    r.classList.toggle("corta", corta); r.classList.toggle("baja", h < 470); r.classList.toggle("esc", corta && foco);
+    // iPhone: el teclado tapa la página en vez de encogerla y Safari la recorre hacia arriba. Se usa solo lo que se ve y se sigue ese recorrido
+    const pag = Math.max(innerHeight, document.documentElement.clientHeight), tapa = corta && pag - h > 100;
+    r.style.height = tapa ? `calc(${h}px - env(safe-area-inset-top, 0px))` : ""; if (window.scrollY > 0) window.scrollTo(0, 0);
+    if (tapa && foco && !ya) S.ui.enfKb = pag - h;
+    enfRecorre();
+  }
+  function enfRecorre() { const r = document.getElementById("enf"), vv = window.visualViewport; if (!r) return; const y = r.style.height && vv ? Math.max(0, Math.round(vv.pageTop || 0)) : 0; r.style.translate = y ? `0 ${y}px` : ""; }
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", () => { if (S.view === "enfoque") enfTeclado(); }); window.visualViewport.addEventListener("scroll", () => { if (S.view === "enfoque") enfRecorre(); }); }
+  window.addEventListener("resize", () => { if (S.view === "enfoque") enfTeclado(); });
+  /* Al tocar un número se vacía y el de antes queda en gris: se escribe encima, sin borrar ni atinarle al cursor. Si no se escribe nada, regresa */
+  const enfInp = (e) => (S.view === "enfoque" && e.target.closest && e.target.closest(".enf-st") && e.target.tagName === "INPUT" ? e.target : null);
+  document.addEventListener("focusin", (e) => { const el = enfInp(e); if (!el) return; if (el.value !== "") { el.dataset.antes = el.value; el.dataset.ph = el.placeholder; el.placeholder = el.value; el.value = ""; } enfDespierta();
+    const vv = window.visualViewport; if (!IOS || !vv || innerHeight - vv.height > 100) { enfTeclado(); return; }
+    enfTeclado(innerHeight - (S.ui.enfKb || (innerHeight > 750 ? 335 : 262))); clearTimeout(S.ui.enfKt); S.ui.enfKt = setTimeout(() => { if (S.view === "enfoque") enfTeclado(); }, 900); // si no salió teclado (uno externo), regresa
+  });
+  document.addEventListener("focusout", (e) => {
+    const el = enfInp(e); if (!el) return;
+    if (el.dataset.antes != null) { el.value = el.dataset.antes; el.placeholder = el.dataset.ph; delete el.dataset.antes; ajustaNum(el); }
+    setTimeout(() => { if (S.view === "enfoque") enfTeclado(); }, 350); // después: si se acomodara ya, el toque a un botón caería en otro lado
+  });
+  document.addEventListener("input", (e) => {
+    const el = enfInp(e); if (!el) return;
+    if (el.dataset.antes != null) { el.placeholder = el.dataset.ph; delete el.dataset.antes; }
+    ajustaNum(el); enfDespierta();
+    setTimeout(() => { const id = S.act && enfId(), j = id ? enfPend(id) : -1, ok = document.querySelector('[data-a="enf-ok"]'); if (ok && j >= 0) ok.outerHTML = okHTML(id, j); }, 0);
+  });
+  document.addEventListener("keydown", (e) => {
+    const el = e.key === "Enter" && enfInp(e); if (!el) return; e.preventDefault();
+    const l = [...document.querySelectorAll(".enf-st input")], s = l[l.indexOf(el) + 1]; if (s) s.focus(); else el.blur();
+  });
   const enfDespierta = () => { S.ui.enfToque = Date.now(); const r = document.getElementById("enf"); if (r) r.classList.remove("calma"); };
   function ponerMusica(m) {
     if (!m) return;
-    const a = S.ui.mus || {}, igual = ["titulo", "artista", "arte", "pkg", "app"].every((k) => (a[k] || "") === (m[k] || "")) && !!a.sonando === !!m.sonando;
+    const a = S.ui.mus || {}, igual = ["titulo", "artista", "arte", "pkg", "app"].every((k) => (a[k] || "") === (m[k] || "")) && ["sonando", "buscando", "agotado"].every((k) => !!a[k] === !!m[k]);
     S.ui.mus = m; const pinta = () => { const el = document.getElementById("enf-mus"); if (el) el.innerHTML = musicaHTML(); };
     if (!igual) pinta();
     if (m.arte && m.arte !== (S.ui.musArte || {}).id && S.ui.musPide !== m.arte) { S.ui.musPide = m.arte; NAT.musica.portada().then((r) => { S.ui.musPide = null; if (r && r.url) { S.ui.musArte = r; pinta(); } }); }
-    if (S.sheet && S.sheet.tipo === "musica" && S.sheet.esp && m.titulo) { S.sheet = null; renderSheet(); toast("Listo: " + m.titulo); }
+    if (S.sheet && S.sheet.tipo === "musica" && S.sheet.esp) { if (m.titulo) { S.sheet = null; renderSheet(); toast("Listo: " + m.titulo); if (S.view === "ajustes") render(); } else if (!igual) renderSheet(); }
+  }
+  /* Mientras una hoja espera la canción: fuera del modo enfoque nadie más pregunta, así que se pregunta aquí y al cerrarla se deja de oír */
+  function vigilaMusica() {
+    clearInterval(S.ui.musV);
+    S.ui.musV = setInterval(() => {
+      if (!(S.sheet && S.sheet.tipo === "musica" && S.sheet.esp)) { clearInterval(S.ui.musV); if (!S.ui.enfOn) NAT.musica.dejar(); return; }
+      if (!S.ui.enfOn && document.visibilityState === "visible") NAT.musica.estado().then(ponerMusica);
+    }, 2000);
   }
   /* Al entrar o salir del modo (lo llama render): pantalla de bloqueo y música */
   function enfSincronizar() {
-    const en = S.view === "enfoque" && !!S.act, blo = en && S.aj.enfBloqueo !== false;
+    if (S.view === "enfoque") enfTeclado(); const en = S.view === "enfoque" && !!S.act, blo = en && S.aj.enfBloqueo !== false;
     if (NAT && NAT.enVivo && NAT.enVivo.enfoque && !!S.ui.enfBlo !== blo) { S.ui.enfBlo = blo; NAT.enVivo.enfoque(blo); }
     if (!!S.ui.enfOn === en) return;
     S.ui.enfOn = en; S.ui.enfToque = Date.now();
@@ -8455,12 +8549,22 @@ if (typeof module !== "undefined") {
       ${b.sl.op.length > 1 ? `<div class="ini-ops">${b.sl.op.map((o, k) => `<button class="ini-op ${k === b.st.opt ? "on" : ""}" data-a="enf-op" data-j="${k}"><b>${esc(o.l || EJ[o.ej].nombre)}</b></button>`).join("")}</div>` : ""}
       ${nt ? `<p class="nota">${nt}</p>` : ""}<button class="btn block" data-a="info" data-ej="${esc(b.ej)}" data-v="${esc(b.v)}">Ver el ejercicio</button>`;
   };
+  /* Spotify solo dice qué suena si la persona prende su interruptor. Los nombres del interruptor cambian según la versión y el país */
+  const guiaSpotify = () => `<div class="sheet-h"><div><p class="eyebrow">Spotify</p><h2>Prende un interruptor</h2></div>${xBtn()}</div>
+      <p class="muted">Spotify solo dice qué canción suena si tú lo permites. Se hace una vez.</p>
+      <ol class="mus-g"><li><span>Abre Spotify y entra a <b>Configuración</b></span></li><li><span>Entra a <b>Reproducción</b></span></li><li><span>Prende esto:<span class="mus-sw"><b>Estado de transmisión del dispositivo</b><i class="tog on" aria-hidden="true"></i></span></span></li><li><span>Regresa y pasa a la siguiente canción</span></li></ol>
+      <button class="btn primary block" data-a="mus-abrir">Abrir Spotify</button>
+      <div class="mus-e"><i></i><span>Esperando a Spotify…</span><button class="btn sm" data-a="mus" data-k="next">Siguiente canción</button></div>
+      <details class="mus-d"><summary>No encuentro ese interruptor</summary><p class="small muted">Puede llamarse «Estado de emisión del dispositivo» o «Device Broadcast Status». Si está gris, cierra Spotify por completo y ábrelo otra vez.</p><button class="btn sm" data-a="mus-con" data-p="${SPOT}" data-w="1">Probar con su widget</button></details>
+      <button class="btn block" data-a="mus-elegir" data-l="1">Uso otro reproductor</button>`;
   HOJAS.musica = (sh) => {
-    const l = S.ui.musL, el = (S.ui.mus || {}).pkg, n = sh.x ? esc(sh.x.nombre) : "", sp = sh.x && sh.x.pkg === "com.spotify.music";
-    const spot = '<p class="small muted">En Spotify → Configuración, prende el interruptor que deja que otras apps de tu celular vean lo que escuchas («Device Broadcast Status»). Así llega directo de Spotify.</p>';
-    const msj = !sh.res ? "" : sh.res === "espera" ? `<div class="banner"><span><b>Ya quedó con ${n}.</b> Pon una canción y aquí va a salir.</span></div>${sp ? '<p class="small muted">Si no sale:</p>' + spot : ""}`
-      : sh.res === "permiso" ? `<div class="banner"><span>Sin ese permiso no se puede leer la canción de ${n}. Los botones funcionan igual.</span><button class="btn sm primary" data-a="mus-con" data-p="${esc(sh.x.pkg)}">Otra vez</button></div>${sp ? '<p class="small muted">O sin permiso:</p>' + spot : ""}`
-      : `<div class="banner"><span>${n} no comparte qué canción suena. Los botones funcionan igual.</span></div>${sp ? spot : ""}`;
+    if (sh.res === "spotify") return guiaSpotify();
+    const l = S.ui.musL, m = S.ui.mus || {}, el = m.pkg, n = sh.x ? esc(sh.x.nombre) : "", otra = sh.x ? `data-a="mus-con" data-p="${esc(sh.x.pkg)}"` : "", sp = sh.x && sh.x.pkg === SPOT;
+    const spot = sp ? '<button class="btn block" data-a="mus-guia">La forma segura con Spotify</button>' : "";
+    const msj = !sh.res ? "" : sh.res === "espera" ? (m.agotado ? `<div class="banner"><span><b>${n} no dice qué canción suena.</b> Pausa, anterior y siguiente sí funcionan.</span></div>${sp ? "" : `<p class="small muted">A veces la dice recién que sales de su app: ábrela, pon la canción y regresa.</p><div class="mus-b"><button class="btn" data-a="mus-abrir">Abrir ${n}</button><button class="btn" ${otra}>Probar otra vez</button></div>`}`
+        : m.sonando ? `<div class="mus-e"><i></i><span>Buscando la canción en ${n}…</span></div>` : `<div class="banner"><span><b>Ya quedó con ${n}.</b> Pon una canción y aquí va a salir.</span></div>`) + spot
+      : sh.res === "permiso" ? `<div class="banner"><span>Sin ese permiso no se puede leer la canción de ${n}. Los botones funcionan igual.</span><button class="btn sm primary" ${otra}${sp ? ' data-w="1"' : ""}>Otra vez</button></div>${spot}`
+      : `<div class="banner"><span>${n} no comparte qué canción suena. Los botones funcionan igual.</span></div>${spot}`;
     return `<div class="sheet-h"><div><p class="eyebrow">Música</p><h2>¿Con qué la escuchas?</h2></div>${xBtn()}</div>${msj}
       ${!l ? '<p class="muted">Buscando tus reproductores…</p>' : l.length ? `<div class="mus-l">${l.map((x) => `<button class="${x.pkg === el && !sh.va ? "on" : ""}${sh.va === x.pkg ? " va" : ""}" data-a="mus-con" data-p="${esc(x.pkg)}">${x.icono ? `<img src="${x.icono}" alt="">` : `<span class="enf-ma">${svg(ICON.nota, 24)}</span>`}<b>${esc(x.nombre)}</b></button>`).join("")}</div>` : '<p class="muted">No encontré reproductores en este celular. Los botones funcionan con la música que tengas puesta.</p>'}
       ${sh.res ? "" : '<p class="small muted">Si Android pregunta si puede crear un widget, toca Crear: de ahí se lee la canción. La portada se busca en internet por canción y artista.</p>'}`;
@@ -8472,7 +8576,7 @@ if (typeof module !== "undefined") {
     "enf-mas"(el) {
       const id = enfId(), j = enfPend(id); if (j < 0) return;
       const k = el.dataset.k, f = enfFilas(id)[j], inp = document.getElementById("enf-" + k), base = num(f[k]) != null ? num(f[k]) : num(inp && inp.placeholder) || 0, p = PASO(k);
-      f[k] = String(Math.max(0, Math.round((base + p * +el.dataset.d) * 100) / 100)); if (inp) inp.value = f[k];
+      f[k] = String(Math.max(0, Math.round((base + p * +el.dataset.d) * 100) / 100)); if (inp) { delete inp.dataset.antes; inp.value = f[k]; ajustaNum(inp); }
       saveActSoon(); const ok = document.querySelector('[data-a="enf-ok"]'); if (ok && !enfFalta(bloque(id), j)) ok.outerHTML = okHTML(id, j);
     },
     "enf-rir"(el) { const id = enfId(), j = enfPend(id); if (j < 0) return; const f = enfFilas(id)[j]; f.q = String(f.q) === el.dataset.v ? "" : el.dataset.v; saveAct(); el.parentNode.querySelectorAll("button").forEach((x) => { const s = x.dataset.v === f.q; x.classList.toggle("on", s); x.setAttribute("aria-pressed", s); }); },
@@ -8480,13 +8584,19 @@ if (typeof module !== "undefined") {
     "enf-op"(el) { const id = enfId(); if (id && id[0] !== "x") { S.act.slots[+id].opt = +el.dataset.j; saveAct(); } S.sheet = null; render(); },
     mus(el) { if (!HAY_MUS) return; const k = el.dataset.k; NAT.musica.tecla(k); if (k === "play") ponerMusica(Object.assign({}, S.ui.mus, { sonando: !(S.ui.mus || {}).sonando })); S.ui.musT = Date.now() - 1700; },
     async "mus-abrir"() { if (HAY_MUS && !(await NAT.musica.abrir())) A["mus-elegir"](); },
-    "mus-elegir"() { if (!HAY_MUS) return; S.sheet = { tipo: "musica" }; renderSheet(); NAT.musica.reproductores().then((r) => { S.ui.musL = (r && r.lista) || []; if (S.sheet && S.sheet.tipo === "musica") renderSheet(); }); },
+    "mus-guia"() { S.sheet = { tipo: "musica", res: "spotify", esp: true }; renderSheet(); vigilaMusica(); },
+    "mus-elegir"(el) {
+      if (!HAY_MUS) return; const m = S.ui.mus || {}, lista = el && el.dataset.l;
+      if (!lista && m.pkg === SPOT && !m.titulo && !m.buscando) return A["mus-guia"]();
+      S.sheet = !lista && m.pkg && !m.titulo && m.sonando ? { tipo: "musica", x: { pkg: m.pkg, nombre: m.app }, res: "espera", esp: true } : { tipo: "musica" }; renderSheet(); if (S.sheet.esp) vigilaMusica(); NAT.musica.reproductores().then((r) => { S.ui.musL = (r && r.lista) || []; if (S.sheet && S.sheet.tipo === "musica") renderSheet(); });
+    },
     async "mus-con"(el) {
-      const p = el.dataset.p, x = (S.ui.musL || []).find((y) => y.pkg === p); if (!x || (S.sheet && S.sheet.va)) return;
+      const p = el.dataset.p, x = (S.ui.musL || []).find((y) => y.pkg === p) || (p === SPOT ? { pkg: SPOT, nombre: "Spotify" } : null); if (!x || (S.sheet && S.sheet.va)) return;
       S.sheet = { tipo: "musica", va: p }; renderSheet();
-      const r = (await NAT.musica.conectar(p)) || { ok: false }; if (r.pkg) ponerMusica(r);
+      const r = (await NAT.musica.conectar(p, !!el.dataset.w)) || { ok: false }; if (r.pkg) ponerMusica(r);
       if (!S.sheet || S.sheet.tipo !== "musica") return;
-      if (r.ok && r.titulo) { S.sheet = null; renderSheet(); toast("Listo: " + r.titulo); } else { S.sheet = { tipo: "musica", x, res: r.ok ? "espera" : r.motivo || "no", esp: !!r.ok }; renderSheet(); }
+      if (r.titulo && (r.ok || r.motivo === "spotify")) { S.sheet = null; renderSheet(); toast("Listo: " + r.titulo); if (!S.ui.enfOn) NAT.musica.dejar(); }
+      else { S.sheet = { tipo: "musica", x, res: r.ok ? "espera" : r.motivo || "no", esp: !!r.ok || r.motivo === "spotify" }; renderSheet(); if (S.sheet.esp) vigilaMusica(); else if (!S.ui.enfOn) NAT.musica.dejar(); }
       if (S.view === "ajustes") render();
     },
   });
@@ -8504,7 +8614,7 @@ if (typeof module !== "undefined") {
   const togEnf = (k, l, s) => `<div class="set-r"><span>${l}${s ? `<br><span class="small muted">${s}</span>` : ""}</span><button class="tog ${S.aj[k] ? "on" : ""}" data-a="ajtog" data-k="${k}" role="switch" aria-checked="${!!S.aj[k]}" aria-label="${l}"></button></div>`;
   const cardEnfoque = () => `<div class="card set-g"><h3>Modo enfoque</h3><p class="small muted">Un ejercicio a la vez, con números grandes. Se abre desde tu sesión.</p>
       ${togEnf("enfAuto", "Empezar siempre en modo enfoque")}${NAT && NAT.enVivo && NAT.enVivo.enfoque ? togEnf("enfBloqueo", "Verlo con la pantalla bloqueada", "Solo se ve tu entrenamiento. Al salir de ese modo, el celular vuelve a pedir desbloquear.") : ""}
-      ${HAY_MUS ? `<div class="set-r"><span>Música<br><span class="small muted">${S.ui.mus && S.ui.mus.app ? "La canción sale de " + esc(S.ui.mus.app) + "." : "Elige tu reproductor para ver canción, artista y portada."}</span></span><button class="btn sm" data-a="mus-elegir">${S.ui.mus && S.ui.mus.app ? "Cambiar" : "Elegir"}</button></div>` : ""}</div>`;
+      ${HAY_MUS ? `<div class="set-r"><span>Música<br><span class="small muted">${S.ui.mus && S.ui.mus.app ? "La canción sale de " + esc(S.ui.mus.app) + "." : "Elige tu reproductor para ver canción, artista y portada."}</span></span><button class="btn sm" data-a="mus-elegir" data-l="1">${S.ui.mus && S.ui.mus.app ? "Cambiar" : "Elegir"}</button></div>` : ""}</div>`;
 
   /* ───────── Aviso de estancamiento, resumen de la semana y respaldo automático ───────── */
   // Semanas suaves del plan (descarga o RIR fijo de calibración): ahí no se espera subir
